@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nepal Interest Rates - Comparative Analysis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏦 Nepal Interest Rates Comparison</h1>
+            <p class="subtitle">Compare interest rates across banks in Nepal</p>
+        </header>
+
+        <nav class="bank-type-nav">
+            <a href="{{ url_for('dashboard', bank_type='all') }}" class="nav-btn">All Banks</a>
+            <a href="{{ url_for('dashboard', bank_type='Commercial') }}" class="nav-btn">Commercial Banks (20)</a>
+            <a href="{{ url_for('dashboard', bank_type='Development') }}" class="nav-btn">Development Banks (17)</a>
+            <a href="{{ url_for('dashboard', bank_type='Finance') }}" class="nav-btn">Finance Companies (17)</a>
+            <a href="{{ url_for('dashboard', bank_type='Microfinance') }}" class="nav-btn">Microfinance (52)</a>
+            <a href="{{ url_for('dashboard', bank_type='Infrastructure') }}" class="nav-btn">Infrastructure Bank (1)</a>
+        </nav>
+
+        <div class="info-section">
+            <h2>About This Dashboard</h2>
+            <p>This web application provides a comprehensive comparative analysis of interest rates offered by financial institutions in Nepal.</p>
+            
+            <div class="features">
+                <div class="feature-card">
+                    <h3>🔄 Auto-Update</h3>
+                    <p>Automatically scrapes latest rates from Financial Notices, NRB, and bank websites</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📊 Smart Sorting</h3>
+                    <p>Deposits sorted by highest rate first, Loans by lowest rate first - always see the best deals</p>
+                </div>
+                <div class="feature-card">
+                    <h3>🏆 Best Rate Highlighting</h3>
+                    <p>Best rates automatically highlighted in green with badges</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📱 Product Tabs</h3>
+                    <p>Each deposit and loan product gets its own tab with detailed comparison</p>
+                </div>
+                <div class="feature-card">
+                    <h3>✏️ Editable Fields</h3>
+                    <p>Click on any rate to edit and update the database directly</p>
+                </div>
+                <div class="feature-card">
+                    <h3>🏦 Multiple Bank Types</h3>
+                    <p>Filter by Commercial, Development, Finance, Microfinance, and Infrastructure banks</p>
+                </div>
+            </div>
+
+            <div class="data-sources">
+                <h3>Data Sources</h3>
+                <ul>
+                    <li><a href="https://www.financialnotices.com" target="_blank">Financial Notices</a> - Updated monthly</li>
+                    <li><a href="https://www.nrb.org.np" target="_blank">Nepal Rastra Bank</a> - Regulatory information</li>
+                    <li><a href="https://bankbyaj.com" target="_blank">BankByaj</a> - Reference implementation</li>
+                    <li>Individual bank websites</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="cta-section">
+            <a href="{{ url_for('dashboard', bank_type='all') }}" class="cta-button">View Dashboard →</a>
+        </div>
+
+        <footer>
+            <p>Data updated regularly from official sources | Last Update: {{ current_date }}</p>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+
+════════════════════════════════════════════════════════════════
+  📝 QUICK COMMAND REFERENCE
+════════════════════════════════════════════════════════════════
+
+📍 Location: /Users/bikashadhikari/nepal_interest_rates
+
+🚀 START APPLICATION:
+   cd /Users/bikashadhikari/nepal_interest_rates
+   source venv/bin/activate
+   python app.py
+   → Open: http://localhost:5000
+
+🔄 RUN SCRAPER MANUALLY:
+   python advanced_scraper.py
+
+📊 POPULATE SAMPLE DATA:
+   python populate_sample_data.py
+
+📦 INSTALL DEPENDENCIES:
+   pip install -r requirements.txt
+
+🛑 STOP APPLICATION:
+   Press Ctrl+C (if running in foreground)
+   OR
+   ps aux | grep 'python app.py' | grep -v grep | awk '{print $2}' | xargs kill
+
+📚 VIEW DOCUMENTATION:
+   cat README.md
+   cat UPDATED_FEATURES.md
+   cat DEPLOYMENT_READY.txt
+   cat FINAL_SUMMARY.txt
+
+🔍 CHECK DATABASE:
+   sqlite3 database/nepal_interest.db
+   .tables
+   SELECT COUNT(*) FROM interest_rates;
+   .quit
+
+════════════════════════════════════════════════════════════════
+  ✅ ALL FEATURES IMPLEMENTED AND READY TO USE!
+════════════════════════════════════════════════════════════════
+

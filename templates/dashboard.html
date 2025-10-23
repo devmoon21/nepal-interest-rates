@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interest Rates Dashboard - {{ bank_type|title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .product-tabs-container {
+            margin: 20px;
+        }
+
+        .product-tab-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .product-tab-btn {
+            padding: 12px 20px;
+            background: white;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .product-tab-btn:hover {
+            background: #f8f9fa;
+            color: #333;
+        }
+
+        .product-tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: #f0f3ff;
+        }
+
+        .product-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .product-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .rate-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+            border: 1px solid #e8efff;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .rate-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        .rate-card:hover {
+            box-shadow: 0 12px 40px rgba(102, 126, 234, 0.15);
+            transform: translateY(-4px) scale(1.02);
+            border-color: #667eea;
+        }
+
+        .rate-card:hover::before {
+            width: 6px;
+        }
+
+        .rate-card.best-rate {
+            border-left: 4px solid #4CAF50;
+            background: linear-gradient(135deg, #f0fff4 0%, #e8f5e8 100%);
+        }
+
+        .rate-card.best-rate::before {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+        }
+
+        .rate-card.worst-rate {
+            border-left: 4px solid #ff5252;
+            background: linear-gradient(135deg, #fff5f5 0%, #fce8e8 100%);
+        }
+
+        .rate-card.worst-rate::before {
+            background: linear-gradient(135deg, #ff5252, #e53935);
+        }
+
+        .bank-info {
+            flex: 1;
+        }
+
+        .bank-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .bank-type-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            background: #e7f3ff;
+            color: #2196F3;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .rate-display {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .rate-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .rate-input-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .rate-edit-input {
+            width: 100px;
+            padding: 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+            text-align: center;
+        }
+
+        .rate-edit-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .last-updated {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+
+        .scraping-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            color: white;
+            padding: 25px;
+            margin: 25px;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scraping-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="50" cy="10" r="0.5" fill="rgba(255,255,255,0.05)"/><circle cx="90" cy="40" r="0.5" fill="rgba(255,255,255,0.05)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .scraping-info {
+            flex: 1;
+            z-index: 1;
+        }
+
+        .scraping-info h3 {
+            font-size: 1.3em;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .scraping-info p {
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+
+        .scrape-button {
+            padding: 14px 35px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #667eea;
+            border: none;
+            border-radius: 30px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 0.95em;
+            z-index: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scrape-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .scrape-button:hover {
+            transform: scale(1.08) translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.4);
+            background: white;
+        }
+
+        .scrape-button:hover::before {
+            left: 100%;
+        }
+
+        .scrape-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .badge-best {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #4CAF50;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .badge-worst {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #ff5252;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .category-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px;
+        }
+
+        .category-tab {
+            padding: 15px 40px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            color: #667eea;
+            font-weight: 600;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .category-tab:hover,
+        .category-tab.active {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f8f9fa;
+            margin: 20px;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .subcategory-tabs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+
+        .subcategory-tab {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .subcategory-tab:hover {
+            background: #e9ecef;
+        }
+
+        .subcategory-tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .currency-tabs {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .currency-tab {
+            padding: 8px 15px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .currency-tab:hover {
+            background: #e9ecef;
+        }
+
+        .currency-tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1>🏦 {{ bank_type|title }} Banks - Interest Rates</h1>
+                <p class="header-subtitle">Comprehensive Banking Data Platform</p>
+                <nav class="breadcrumb">
+                    <a href="{{ url_for('index') }}">Home</a> /
+                    <a href="{{ url_for('dashboard', bank_type='all') }}">All Banks</a> /
+                    <span>{{ bank_type|title }}</span>
+                </nav>
+            </div>
+        </header>
+
+        <nav class="bank-type-nav">
+            <a href="{{ url_for('dashboard', bank_type='all') }}"
+                class="nav-btn {% if bank_type == 'all' %}active{% endif %}">All</a>
+            <a href="{{ url_for('dashboard', bank_type='Commercial') }}"
+                class="nav-btn {% if bank_type == 'Commercial' %}active{% endif %}">Commercial</a>
+            <a href="{{ url_for('dashboard', bank_type='Development') }}"
+                class="nav-btn {% if bank_type == 'Development' %}active{% endif %}">Development</a>
+            <a href="{{ url_for('dashboard', bank_type='Finance') }}"
+                class="nav-btn {% if bank_type == 'Finance' %}active{% endif %}">Finance</a>
+            <a href="{{ url_for('dashboard', bank_type='Microfinance') }}"
+                class="nav-btn {% if bank_type == 'Microfinance' %}active{% endif %}">Microfinance</a>
+            <a href="{{ url_for('dashboard', bank_type='Infrastructure') }}"
+                class="nav-btn {% if bank_type == 'Infrastructure' %}active{% endif %}">Infrastructure</a>
+        </nav>
+
+        <!-- Auto-Scraping Panel -->
+        <div class="scraping-panel">
+            <div class="scraping-info">
+                <h3>🔄 Auto-Update Interest Rates</h3>
+                <p id="scraping-status-text">
+                    {% if scraping_status.last_update %}
+                    Last updated: {{ scraping_status.last_update }}
+                    {% else %}
+                    Click the button to fetch latest rates from sources
+                    {% endif %}
+                </p>
+            </div>
+            <button class="scrape-button" onclick="triggerScraping()" id="scrape-btn">
+                🌐 Update Rates Now
+            </button>
+        </div>
+
+        <!-- Category Selection -->
+        <div class="category-tabs">
+            <div class="category-tab" onclick="showCategory('financial-performance')">
+                📊 Financial Performance
+            </div>
+            <div class="category-tab active" onclick="showCategory('deposits')">
+                💵 Deposit Interest Rate
+            </div>
+            <div class="category-tab" onclick="showCategory('loans')">
+                💰 Credit Interest Rate
+            </div>
+        </div>
+
+        <!-- Financial Performance Section -->
+        <div id="financial-performance-category" class="category-content" style="display: none;">
+            <div class="subcategory-tabs">
+                <div class="subcategory-tab active" onclick="showFinancialPerformanceSubcategory('overview')">
+                    📊 Overview
+                </div>
+                <div class="subcategory-tab" onclick="showFinancialPerformanceSubcategory('ratios')">
+                    📈 Key Ratios
+                </div>
+                <div class="subcategory-tab" onclick="showFinancialPerformanceSubcategory('profitability')">
+                    💰 Profitability
+                </div>
+                <div class="subcategory-tab" onclick="showFinancialPerformanceSubcategory('market')">
+                    📉 Market Performance
+                </div>
+            </div>
+
+            <!-- Financial Performance Overview -->
+            <div id="financial-performance-overview" class="subcategory-content">
+                <div class="product-tabs-container">
+                    <div class="product-tab-buttons">
+                        <button class="product-tab-btn active" onclick="showFinancialProductTab('total-deposit')">
+                            💵 Total Deposit
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('total-loan')">
+                            💰 Total Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('profit')">
+                            📈 Profit
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('distributable-profit')">
+                            💰 Distributable Profit
+                        </button>
+                    </div>
+
+                    <!-- Financial Performance Content -->
+                    <div id="financial-total-deposit" class="product-content active">
+                        <h2>💵 Total Deposit</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Total deposit amounts across all banks (Higher is
+                            better)</p>
+                        {% if financial_metrics.total_deposit %}
+                        {% for bank_data in financial_metrics.total_deposit %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-total-loan" class="product-content">
+                        <h2>💰 Total Loan</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Total loan portfolio across all banks</p>
+                        {% if financial_metrics.total_loan %}
+                        {% for bank_data in financial_metrics.total_loan %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-profit" class="product-content">
+                        <h2>📈 Profit</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Net profit figures for banks</p>
+                        {% if financial_metrics.profit %}
+                        {% for bank_data in financial_metrics.profit %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-distributable-profit" class="product-content">
+                        <h2>💰 Distributable Profit</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Profit available for distribution to shareholders
+                        </p>
+                        {% if financial_metrics.distributable_profit %}
+                        {% for bank_data in financial_metrics.distributable_profit %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Ratios Section -->
+            <div id="financial-performance-ratios" class="subcategory-content" style="display: none;">
+                <div class="product-tabs-container">
+                    <div class="product-tab-buttons">
+                        <button class="product-tab-btn active" onclick="showFinancialProductTab('car-ratio')">
+                            🏦 CAR%
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('npa-ratio')">
+                            ⚠️ NPA%
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('llp-ratio')">
+                            🛡️ LLP/Total Loan%
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('cost-of-fund')">
+                            💰 Cost of Fund%
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('cd-ratio')">
+                            📊 CD Ratio%
+                        </button>
+                    </div>
+
+                    <!-- Key Ratios Content -->
+                    <div id="financial-car-ratio" class="product-content active">
+                        <h2>🏦 Capital Adequacy Ratio (CAR%)</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Capital adequacy ratio indicating financial
+                            strength</p>
+                        {% if financial_metrics.capital_adequacy_ratio %}
+                        {% for bank_data in financial_metrics.capital_adequacy_ratio %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-npa-ratio" class="product-content">
+                        <h2>⚠️ Non-Performing Assets (NPA%)</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Percentage of non-performing loans (Lower is
+                            better)</p>
+                        {% if financial_metrics.npa_ratio %}
+                        {% for bank_data in financial_metrics.npa_ratio %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-llp-ratio" class="product-content">
+                        <h2>🛡️ Loan Loss Provision/Total Loan%</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Loan loss provision as percentage of total loans
+                        </p>
+                        {% if financial_metrics.loan_loss_provision_ratio %}
+                        {% for bank_data in financial_metrics.loan_loss_provision_ratio %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-cost-of-fund" class="product-content">
+                        <h2>💰 Cost of Fund%</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Cost of funds percentage (Lower is better)</p>
+                        {% if financial_metrics.cost_of_fund %}
+                        {% for bank_data in financial_metrics.cost_of_fund %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-cd-ratio" class="product-content">
+                        <h2>📊 Credit-Deposit Ratio%</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Ratio of loans to deposits</p>
+                        {% if financial_metrics.credit_deposit_ratio %}
+                        {% for bank_data in financial_metrics.credit_deposit_ratio %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profitability Section -->
+            <div id="financial-performance-profitability" class="subcategory-content" style="display: none;">
+                <div class="product-tabs-container">
+                    <div class="product-tab-buttons">
+                        <button class="product-tab-btn active" onclick="showFinancialProductTab('base-rate')">
+                            📊 Base Rate%
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('spread')">
+                            📈 Spread%
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('eps')">
+                            💰 EPS (NRs.)
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('net-worth')">
+                            🏦 Net Worth Per Share
+                        </button>
+                    </div>
+
+                    <!-- Profitability Content -->
+                    <div id="financial-base-rate" class="product-content active">
+                        <h2>📊 Base Rate%</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Minimum interest rate set by banks</p>
+                        {% if financial_metrics.base_rate %}
+                        {% for bank_data in financial_metrics.base_rate %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-spread" class="product-content">
+                        <h2>📈 Spread%</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Difference between lending and deposit rates</p>
+                        {% if financial_metrics.spread_rate %}
+                        {% for bank_data in financial_metrics.spread_rate %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-eps" class="product-content">
+                        <h2>💰 Earnings Per Share (NRs.)</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Profit attributable to each share</p>
+                        {% if financial_metrics.earnings_per_share %}
+                        {% for bank_data in financial_metrics.earnings_per_share %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-net-worth" class="product-content">
+                        <h2>🏦 Net Worth Per Share (NRs.)</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Net worth divided by number of shares</p>
+                        {% if financial_metrics.net_worth_per_share %}
+                        {% for bank_data in financial_metrics.net_worth_per_share %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market Performance Section -->
+            <div id="financial-performance-market" class="subcategory-content" style="display: none;">
+                <div class="product-tabs-container">
+                    <div class="product-tab-buttons">
+                        <button class="product-tab-btn active" onclick="showFinancialProductTab('mps')">
+                            📉 Market Price Per Share
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('pe-ratio')">
+                            📊 P/E Ratio
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('liquidity')">
+                            💧 Liquidity%
+                        </button>
+                        <button class="product-tab-btn" onclick="showFinancialProductTab('roa')">
+                            📈 ROA%
+                        </button>
+                    </div>
+
+                    <!-- Market Performance Content -->
+                    <div id="financial-mps" class="product-content active">
+                        <h2>📉 Market Price Per Share (NRs.)</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Current market price of bank shares</p>
+                        {% if financial_metrics.market_price_per_share %}
+                        {% for bank_data in financial_metrics.market_price_per_share %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-pe-ratio" class="product-content">
+                        <h2>📊 Price/Earnings Ratio</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Market price relative to earnings per share</p>
+                        {% if financial_metrics.price_earnings_ratio %}
+                        {% for bank_data in financial_metrics.price_earnings_ratio %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-liquidity" class="product-content">
+                        <h2>💧 Liquidity%</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Liquidity ratio indicating short-term financial
+                            health</p>
+                        {% if financial_metrics.liquidity_ratio %}
+                        {% for bank_data in financial_metrics.liquidity_ratio %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="financial-roa" class="product-content">
+                        <h2>📈 Return on Assets%</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Profitability relative to total assets</p>
+                        {% if financial_metrics.return_on_assets %}
+                        {% for bank_data in financial_metrics.return_on_assets %}
+                        {% if bank_data.value %}
+                        <div class="rate-card">
+                            <div class="bank-info">
+                                <div class="bank-name">{{ bank_data.bank_name }}</div>
+                                <div class="bank-type-badge">{{ bank_data.bank_type }}</div>
+                            </div>
+                            <div class="rate-display">
+                                <div class="rate-value">{{ "%.2f"|format(bank_data.value) }}%</div>
+                                <div class="last-updated">As of: {{ bank_data.as_of_date }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}
+                        <div class="no-data">
+                            No financial performance data available
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deposit Products Section -->
+        <div id="deposits-category" class="category-content">
+            <div class="subcategory-tabs">
+                <div class="subcategory-tab active" onclick="showDepositSubcategory('individual')">
+                    👤 Individual
+                </div>
+                <div class="subcategory-tab" onclick="showDepositSubcategory('institutional')">
+                    🏢 Institutional
+                </div>
+            </div>
+
+            <!-- Individual Deposit Products -->
+            <div id="individual-deposits" class="subcategory-content">
+                <div class="currency-tabs">
+                    <div class="currency-tab active" onclick="showDepositCurrency('local')">
+                        🇳🇵 NPR (Local)
+                    </div>
+                    <div class="currency-tab" onclick="showDepositCurrency('foreign')">
+                        💱 Foreign Currency
+                    </div>
+                </div>
+
+                <!-- Local Currency Individual Deposits -->
+                <div id="local-individual-deposits" class="currency-content">
+                    <div class="product-tabs-container">
+                        <div class="product-tab-buttons">
+                            <button class="product-tab-btn active" onclick="showProductTab('deposit', 'saving')">
+                                💰 Saving
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'remittance')">
+                                📤 Remittance
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'recurring')">
+                                🔄 Recurring
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'akchayakosh')">
+                                🏛️ Akchayakosh
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'fixed-deposit')">
+                                📊 Fixed Deposit
+                            </button>
+                        </div>
+
+                        <!-- Fixed Deposit Sub-tabs -->
+                        <div id="fixed-deposit-subtabs" style="display: none; margin-bottom: 20px;">
+                            <div class="product-tab-buttons">
+                                <button class="product-tab-btn active"
+                                    onclick="showProductTab('deposit', 'fd-up-to-3-months')">
+                                    📅 Up to 3 months
+                                </button>
+                                <button class="product-tab-btn" onclick="showProductTab('deposit', 'fd-3-to-6-months')">
+                                    📅 3-6 months
+                                </button>
+                                <button class="product-tab-btn"
+                                    onclick="showProductTab('deposit', 'fd-6-to-12-months')">
+                                    📅 6-12 months
+                                </button>
+                                <button class="product-tab-btn" onclick="showProductTab('deposit', 'fd-1-to-2-years')">
+                                    📅 1-2 years
+                                </button>
+                                <button class="product-tab-btn" onclick="showProductTab('deposit', 'fd-2-to-5-years')">
+                                    📅 2-5 years
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Product Content -->
+                        <div id="deposit-saving" class="product-content active">
+                            <h2>💰 Saving Account</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for regular savings accounts</p>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-remittance" class="product-content">
+                            <h2>📤 Remittance Account</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for remittance-based accounts
+                            </p>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-recurring" class="product-content">
+                            <h2>🔄 Recurring Deposit</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for recurring deposit accounts
+                            </p>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-akchayakosh" class="product-content">
+                            <h2>🏛️ Akchayakosh (Endowment Fund)</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for endowment fund accounts</p>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <!-- Fixed Deposit Products -->
+                        <div id="deposit-fixed-deposit" class="product-content">
+                            <h2>📊 Fixed Deposit</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for fixed deposit accounts with
+                                different tenures</p>
+                            <div class="no-data">
+                                Select a tenure above to view rates
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-up-to-3-months" class="product-content">
+                            <h2>📅 Fixed Deposit - Up to 3 months</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-3-to-6-months" class="product-content">
+                            <h2>📅 Fixed Deposit - 3 to 6 months</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-6-to-12-months" class="product-content">
+                            <h2>📅 Fixed Deposit - 6 to 12 months</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-1-to-2-years" class="product-content">
+                            <h2>📅 Fixed Deposit - 1 to 2 years</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-2-to-5-years" class="product-content">
+                            <h2>📅 Fixed Deposit - 2 to 5 years</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Foreign Currency Individual Deposits -->
+                <div id="foreign-individual-deposits" class="currency-content" style="display: none;">
+                    <div class="product-tabs-container">
+                        <div class="product-tab-buttons">
+                            <button class="product-tab-btn active" onclick="showProductTab('deposit', 'usd')">
+                                💵 USD
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'eur')">
+                                💶 EUR
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'gbp')">
+                                💷 GBP
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'jpy')">
+                                💴 JPY
+                            </button>
+                        </div>
+
+                        <!-- Foreign Currency Product Contents -->
+                        <div id="deposit-usd" class="product-content active">
+                            <h2>💵 USD Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for USD deposits
+                            </div>
+                        </div>
+
+                        <div id="deposit-eur" class="product-content">
+                            <h2>💶 EUR Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for EUR deposits
+                            </div>
+                        </div>
+
+                        <div id="deposit-gbp" class="product-content">
+                            <h2>💷 GBP Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for GBP deposits
+                            </div>
+                        </div>
+
+                        <div id="deposit-jpy" class="product-content">
+                            <h2>💴 JPY Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for JPY deposits
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Institutional Deposit Products -->
+            <div id="institutional-deposits" class="subcategory-content" style="display: none;">
+                <div class="currency-tabs">
+                    <div class="currency-tab active" onclick="showDepositCurrency('local')">
+                        🇳🇵 NPR (Local)
+                    </div>
+                    <div class="currency-tab" onclick="showDepositCurrency('foreign')">
+                        � Foreign Currency
+                    </div>
+                </div>
+
+                <!-- Local Currency Institutional Deposits -->
+                <div id="local-institutional-deposits" class="currency-content">
+                    <div class="product-tabs-container">
+                        <div class="product-tab-buttons">
+                            <button class="product-tab-btn active" onclick="showProductTab('deposit', 'call-account')">
+                                📞 Call Account
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'akchayakosh-inst')">
+                                🏛️ Akchayakosh
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'fixed-deposit-inst')">
+                                📊 Fixed Deposit
+                            </button>
+                        </div>
+
+                        <!-- Fixed Deposit Sub-tabs -->
+                        <div id="fixed-deposit-subtabs-inst" style="display: none; margin-bottom: 20px;">
+                            <div class="product-tab-buttons">
+                                <button class="product-tab-btn active"
+                                    onclick="showProductTab('deposit', 'fd-inst-up-to-3-months')">
+                                    📅 Up to 3 months
+                                </button>
+                                <button class="product-tab-btn"
+                                    onclick="showProductTab('deposit', 'fd-inst-3-to-6-months')">
+                                    📅 3-6 months
+                                </button>
+                                <button class="product-tab-btn"
+                                    onclick="showProductTab('deposit', 'fd-inst-6-to-12-months')">
+                                    📅 6-12 months
+                                </button>
+                                <button class="product-tab-btn"
+                                    onclick="showProductTab('deposit', 'fd-inst-1-to-2-years')">
+                                    �📅 1-2 years
+                                </button>
+                                <button class="product-tab-btn"
+                                    onclick="showProductTab('deposit', 'fd-inst-2-to-5-years')">
+                                    📅 2-5 years
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Product Content -->
+                        <div id="deposit-call-account" class="product-content active">
+                            <h2>📞 Call Account</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for call accounts</p>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-akchayakosh-inst" class="product-content">
+                            <h2>🏛️ Akchayakosh (Endowment Fund)</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for institutional endowment fund
+                                accounts</p>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fixed-deposit-inst" class="product-content">
+                            <h2>📊 Fixed Deposit</h2>
+                            <p style="color: #666; margin-bottom: 20px;">Interest rates for institutional fixed deposit
+                                accounts</p>
+                            <div class="no-data">
+                                Select a tenure above to view rates
+                            </div>
+                        </div>
+
+                        <!-- Fixed Deposit Products -->
+                        <div id="deposit-fd-inst-up-to-3-months" class="product-content">
+                            <h2>📅 Fixed Deposit - Up to 3 months</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-inst-3-to-6-months" class="product-content">
+                            <h2>📅 Fixed Deposit - 3 to 6 months</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-inst-6-to-12-months" class="product-content">
+                            <h2>📅 Fixed Deposit - 6 to 12 months</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-inst-1-to-2-years" class="product-content">
+                            <h2>📅 Fixed Deposit - 1 to 2 years</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+
+                        <div id="deposit-fd-inst-2-to-5-years" class="product-content">
+                            <h2>📅 Fixed Deposit - 2 to 5 years</h2>
+                            <div class="no-data">
+                                No interest rate data available for this product
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Foreign Currency Institutional Deposits -->
+                <div id="foreign-institutional-deposits" class="currency-content" style="display: none;">
+                    <div class="product-tabs-container">
+                        <div class="product-tab-buttons">
+                            <button class="product-tab-btn active" onclick="showProductTab('deposit', 'usd-inst')">
+                                💵 USD
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'eur-inst')">
+                                💶 EUR
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'gbp-inst')">
+                                💷 GBP
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('deposit', 'jpy-inst')">
+                                💴 JPY
+                            </button>
+                        </div>
+
+                        <!-- Foreign Currency Product Contents -->
+                        <div id="deposit-usd-inst" class="product-content active">
+                            <h2>💵 USD Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for USD deposits
+                            </div>
+                        </div>
+
+                        <div id="deposit-eur-inst" class="product-content">
+                            <h2>💶 EUR Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for EUR deposits
+                            </div>
+                        </div>
+
+                        <div id="deposit-gbp-inst" class="product-content">
+                            <h2>💷 GBP Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for GBP deposits
+                            </div>
+                        </div>
+
+                        <div id="deposit-jpy-inst" class="product-content">
+                            <h2>💴 JPY Deposits</h2>
+                            <div class="no-data">
+                                No interest rate data available for JPY deposits
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loan Products Section -->
+        <div id="loans-category" class="category-content" style="display: none;">
+            <div class="subcategory-tabs">
+                <div class="subcategory-tab active" onclick="showLoanSubcategory('individual')">
+                    👤 Individual
+                </div>
+                <div class="subcategory-tab" onclick="showLoanSubcategory('institutional')">
+                    🏢 Institutional
+                </div>
+            </div>
+
+            <!-- Individual Loan Products -->
+            <div id="individual-loans" class="subcategory-content">
+                <div class="product-tabs-container">
+                    <div class="product-tab-buttons">
+                        <button class="product-tab-btn active" onclick="showProductTab('loan', 'personal-overdraft')">
+                            💳 Personal Overdraft
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'term-loan')">
+                            📋 Term Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'margin-lending')">
+                            📈 Margin Lending
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'gold-loan')">
+                            🏆 Gold Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'credit-card')">
+                            💳 Credit Card
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'fd-loan')">
+                            📊 FD Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'home-loan')">
+                            🏠 Home Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'auto-loan')">
+                            🚗 Auto Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'hire-purchase')">
+                            🚙 Hire Purchase
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'education-loan')">
+                            🎓 Education Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'employee-service')">
+                            👔 Employee Service
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'agriculture-loan')">
+                            🌾 Agriculture Loan
+                        </button>
+                    </div>
+
+                    <!-- Individual Loan Product Contents -->
+                    <div id="loan-personal-overdraft" class="product-content active">
+                        <h2>💳 Personal Overdraft Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-term-loan" class="product-content">
+                        <h2>📋 Term Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-margin-lending" class="product-content">
+                        <h2>📈 Margin Lending</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-gold-loan" class="product-content">
+                        <h2>🏆 Gold Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-credit-card" class="product-content">
+                        <h2>💳 Credit Card Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-fd-loan" class="product-content">
+                        <h2>📊 FD Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-home-loan" class="product-content">
+                        <h2>🏠 Home Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-auto-loan" class="product-content">
+                        <h2>🚗 Auto Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-hire-purchase" class="product-content">
+                        <h2>🚙 Hire Purchase Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-education-loan" class="product-content">
+                        <h2>🎓 Education Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-employee-service" class="product-content">
+                        <h2>👔 Employee Service Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-agriculture-loan" class="product-content">
+                        <h2>🌾 Agriculture Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Institutional Loan Products -->
+            <div id="institutional-loans" class="subcategory-content" style="display: none;">
+                <div class="product-tabs-container">
+                    <div class="product-tab-buttons">
+                        <button class="product-tab-btn active"
+                            onclick="showProductTab('loan', 'agriculture-subsidized')">
+                            🌾 Agriculture & Subsidized
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'sme-loan')">
+                            🏢 SME Loan
+                        </button>
+                        <button class="product-tab-btn" onclick="showProductTab('loan', 'corporate-loan')">
+                            🏢 Corporate & Consortium
+                        </button>
+                    </div>
+
+                    <!-- Agriculture & Subsidized Loan Sub-tabs -->
+                    <div id="agriculture-subsidized-subtabs" style="display: none; margin-bottom: 20px;">
+                        <div class="product-tab-buttons">
+                            <button class="product-tab-btn active"
+                                onclick="showProductTab('loan', 'agriculture-working-capital')">
+                                🔄 Working Capital
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('loan', 'agriculture-term')">
+                                📋 Term Loan
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('loan', 'sahuliyatpurna')">
+                                💰 Sahuliyatpurna
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SME Loan Sub-tabs -->
+                    <div id="sme-loan-subtabs" style="display: none; margin-bottom: 20px;">
+                        <div class="product-tab-buttons">
+                            <button class="product-tab-btn active"
+                                onclick="showProductTab('loan', 'sme-working-capital')">
+                                🔄 Working Capital
+                            </button>
+                            <button class="product-tab-btn" onclick="showProductTab('loan', 'sme-business-term')">
+                                📋 Business Term
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Institutional Loan Product Contents -->
+                    <div id="loan-agriculture-subsidized" class="product-content active">
+                        <h2>🌾 Agriculture & Subsidized Loan</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Select a specific loan type below</p>
+                        <div class="no-data">
+                            Select a loan type above to view rates
+                        </div>
+                    </div>
+
+                    <div id="loan-agriculture-working-capital" class="product-content">
+                        <h2>🔄 Agriculture Working Capital Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-agriculture-term" class="product-content">
+                        <h2>📋 Agriculture Term Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-sahuliyatpurna" class="product-content">
+                        <h2>💰 Sahuliyatpurna (Interest Subsidized) Karja</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-sme-loan" class="product-content">
+                        <h2>🏢 SME Loan</h2>
+                        <p style="color: #666; margin-bottom: 20px;">Select a specific loan type below</p>
+                        <div class="no-data">
+                            Select a loan type above to view rates
+                        </div>
+                    </div>
+
+                    <div id="loan-sme-working-capital" class="product-content">
+                        <h2>🔄 SME Working Capital Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-sme-business-term" class="product-content">
+                        <h2>📋 SME Business Term Loan</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+
+                    <div id="loan-corporate-loan" class="product-content">
+                        <h2>🏢 Corporate & Consortium Financing</h2>
+                        <div class="no-data">
+                            No interest rate data available for this product
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="notification" class="notification"></div>
+
+        <footer>
+            <p><a href="{{ url_for('index') }}">← Back to Home</a></p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        // Category switching
+        function showCategory(category) {
+            // Hide all categories
+            document.getElementById('financial-performance-category').style.display = 'none';
+            document.getElementById('deposits-category').style.display = 'none';
+            document.getElementById('loans-category').style.display = 'none';
+
+            // Remove active class from all category tabs
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected category
+            if (category === 'financial-performance') {
+                document.getElementById('financial-performance-category').style.display = 'block';
+                document.querySelectorAll('.category-tab')[0].classList.add('active');
+            } else if (category === 'deposits') {
+                document.getElementById('deposits-category').style.display = 'block';
+                document.querySelectorAll('.category-tab')[1].classList.add('active');
+            } else {
+                document.getElementById('loans-category').style.display = 'block';
+                document.querySelectorAll('.category-tab')[2].classList.add('active');
+            }
+        }
+
+        // Deposit subcategory switching
+        function showDepositSubcategory(subcategory) {
+            // Hide all subcategories
+            document.getElementById('individual-deposits').style.display = 'none';
+            document.getElementById('institutional-deposits').style.display = 'none';
+
+            // Remove active class from all subcategory tabs
+            document.querySelectorAll('.subcategory-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected subcategory
+            if (subcategory === 'individual') {
+                document.getElementById('individual-deposits').style.display = 'block';
+                document.querySelectorAll('.subcategory-tab')[0].classList.add('active');
+            } else {
+                document.getElementById('institutional-deposits').style.display = 'block';
+                document.querySelectorAll('.subcategory-tab')[1].classList.add('active');
+            }
+        }
+
+        // Loan subcategory switching
+        function showLoanSubcategory(subcategory) {
+            // Hide all subcategories
+            document.getElementById('individual-loans').style.display = 'none';
+            document.getElementById('institutional-loans').style.display = 'none';
+
+            // Remove active class from all subcategory tabs
+            document.querySelectorAll('.subcategory-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected subcategory
+            if (subcategory === 'individual') {
+                document.getElementById('individual-loans').style.display = 'block';
+                document.querySelectorAll('.subcategory-tab')[0].classList.add('active');
+            } else {
+                document.getElementById('institutional-loans').style.display = 'block';
+                document.querySelectorAll('.subcategory-tab')[1].classList.add('active');
+            }
+        }
+
+        // Deposit currency switching
+        function showDepositCurrency(currency) {
+            const currentSubcategory = document.querySelector('.subcategory-content:not([style*="display: none"])');
+            const subcategoryType = currentSubcategory.id;
+
+            // Hide all currency contents
+            document.getElementById(`${currency}-${subcategoryType}`).style.display = 'none';
+
+            // Remove active class from all currency tabs
+            document.querySelectorAll('.currency-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected currency
+            document.getElementById(`${currency}-${subcategoryType}`).style.display = 'block';
+
+            // Add active to clicked currency tab
+            event.target.classList.add('active');
+        }
+
+        // Product tab switching
+        function showProductTab(category, productId) {
+            const prefix = category;
+            const contents = document.querySelectorAll(`[id^="${prefix}-"]`);
+            const buttons = document.querySelectorAll('.product-tab-btn');
+
+            // Hide all product contents
+            contents.forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // Remove active from all buttons
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected product content
+            const selectedContent = document.getElementById(`${prefix}-${productId}`);
+            if (selectedContent) {
+                selectedContent.classList.add('active');
+            }
+
+            // Add active to clicked button
+            event.target.classList.add('active');
+
+            // Show/hide sub-tabs for certain products
+            if (productId === 'fixed-deposit' || productId === 'fixed-deposit-inst') {
+                document.getElementById('fixed-deposit-subtabs').style.display = 'block';
+            } else {
+                document.getElementById('fixed-deposit-subtabs').style.display = 'none';
+            }
+
+            if (productId === 'fixed-deposit-inst') {
+                document.getElementById('fixed-deposit-subtabs-inst').style.display = 'block';
+            } else {
+                document.getElementById('fixed-deposit-subtabs-inst').style.display = 'none';
+            }
+
+            if (productId === 'agriculture-subsidized') {
+                document.getElementById('agriculture-subsidized-subtabs').style.display = 'block';
+            } else {
+                document.getElementById('agriculture-subsidized-subtabs').style.display = 'none';
+            }
+
+            if (productId === 'sme-loan') {
+                document.getElementById('sme-loan-subtabs').style.display = 'block';
+            } else {
+                document.getElementById('sme-loan-subtabs').style.display = 'none';
+            }
+        }
+
+        // Trigger scraping
+        function triggerScraping() {
+            const btn = document.getElementById('scrape-btn');
+            const statusText = document.getElementById('scraping-status-text');
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Updating...';
+            statusText.textContent = 'Fetching latest rates...';
+
+            fetch('/scrape_now', {
+                method: 'POST'
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Poll for status
+                        const interval = setInterval(() => {
+                            fetch('/scraping_status')
+                                .then(response => response.json())
+                                .then(status => {
+                                    statusText.textContent = status.message;
+
+                                    if (status.status === 'completed') {
+                                        clearInterval(interval);
+                                        btn.disabled = false;
+                                        btn.textContent = '🌐 Update Rates Now';
+                                        showNotification('Rates updated successfully!', 'success');
+                                        setTimeout(() => location.reload(), 2000);
+                                    } else if (status.status === 'error') {
+                                        clearInterval(interval);
+                                        btn.disabled = false;
+                                        btn.textContent = '🌐 Update Rates Now';
+                                        showNotification('Error updating rates: ' + status.message, 'error');
+                                    }
+                                });
+                        }, 2000);
+                    } else {
+                        btn.disabled = false;
+                        btn.textContent = '🌐 Update Rates Now';
+                        showNotification(data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    btn.disabled = false;
+                    btn.textContent = '🌐 Update Rates Now';
+                    showNotification('Network error', 'error');
+                });
+        }
+
+        // Financial Performance subcategory switching
+        function showFinancialPerformanceSubcategory(subcategory) {
+            // Hide all subcategories
+            document.getElementById('financial-performance-overview').style.display = 'none';
+            document.getElementById('financial-performance-ratios').style.display = 'none';
+            document.getElementById('financial-performance-profitability').style.display = 'none';
+            document.getElementById('financial-performance-market').style.display = 'none';
+
+            // Remove active class from all subcategory tabs
+            document.querySelectorAll('#financial-performance-category .subcategory-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected subcategory
+            if (subcategory === 'overview') {
+                document.getElementById('financial-performance-overview').style.display = 'block';
+                document.querySelectorAll('#financial-performance-category .subcategory-tab')[0].classList.add('active');
+            } else if (subcategory === 'ratios') {
+                document.getElementById('financial-performance-ratios').style.display = 'block';
+                document.querySelectorAll('#financial-performance-category .subcategory-tab')[1].classList.add('active');
+            } else if (subcategory === 'profitability') {
+                document.getElementById('financial-performance-profitability').style.display = 'block';
+                document.querySelectorAll('#financial-performance-category .subcategory-tab')[2].classList.add('active');
+            } else {
+                document.getElementById('financial-performance-market').style.display = 'block';
+                document.querySelectorAll('#financial-performance-category .subcategory-tab')[3].classList.add('active');
+            }
+        }
+
+        // Financial Performance product tab switching
+        function showFinancialProductTab(productId) {
+            const currentSubcategory = document.querySelector('#financial-performance-category .subcategory-content:not([style*="display: none"])');
+            const prefix = 'financial';
+            const contents = currentSubcategory.querySelectorAll('.product-content');
+            const buttons = currentSubcategory.querySelectorAll('.product-tab-btn');
+
+            // Hide all product contents
+            contents.forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // Remove active from all buttons
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected product content
+            const selectedContent = document.getElementById(`${prefix}-${productId}`);
+            if (selectedContent) {
+                selectedContent.classList.add('active');
+            }
+
+            // Add active to clicked button
+            event.target.classList.add('active');
+        }
+
+        // Show notification
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>
